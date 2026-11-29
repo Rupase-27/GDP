@@ -2,7 +2,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-
+from matplotlib.widgets import Button
 
 class CableVisualisation:
     def __init__(self, state, state_lock, fps=30, view_elev=20, view_azim=120, auto_expand=True, show_origin=True, angle_calc=None):
@@ -16,6 +16,8 @@ class CableVisualisation:
         self.animation = None
         self.axes_initialised = None
         self.angle_calc = angle_calc
+        self.show_angle = False
+        self.original_3d_pos = None
 
         # -----------------------------
         if self.angle_calc is not None:
@@ -24,6 +26,11 @@ class CableVisualisation:
             gs = self.fig.add_gridspec(2, 1,height_ratios=[3, 1.2],hspace=0.35)
             self.ax = self.fig.add_subplot(gs[0], projection="3d")
             self.angle_ax = self.fig.add_subplot(gs[1])
+            self.show_angle = False
+            self.original_3d_pos = (self.ax.get_position().frozen())
+            self.angle_ax.set_visible(False)
+            # When bending angle calc is off let the visualiser fill the page : 
+            self.ax.set_position([0.08, 0.09, 0.84, 0.80])
 
         else:
             # Original standalone 3D interface
@@ -149,6 +156,10 @@ class CableVisualisation:
         # Initial view, centred on the origin.
         self._set_limits(np.array([-10.0, -10.0, -10.0]),np.array([10.0, 10.0, 10.0]))
         self.fig.canvas.mpl_connect("key_press_event",self._on_key)
+        if self.angle_ax is not None:
+            self.toggle_button_ax = self.fig.add_axes([0.75, 0.94, 0.22, 0.04])
+            self.toggle_button = Button(self.toggle_button_ax, "Show Bending Angle")
+            self.toggle_button.on_clicked(self.toggle_angle_plot)
 
     def _set_limits(self, lower: np.ndarray, upper: np.ndarray) -> None:
         lower = np.asarray(lower, dtype=float)
@@ -339,6 +350,32 @@ class CableVisualisation:
             self._grid_visible = not getattr(self, "_grid_visible", True)
             self.ax.grid(self._grid_visible)
             self.fig.canvas.draw_idle()
+
+    def toggle_angle_plot(self, event=None) -> None:
+        """
+        Show or hide the bending angle graph.
+
+        This controls visualisation only.
+        Angle calculations and CSV logging continue.
+        """
+
+        if self.angle_ax is None: return
+        # Switch visibility state
+        self.show_angle = not self.show_angle
+        if self.show_angle:
+            # Show bending angle graph when button toggles on
+            self.angle_ax.set_visible(True)
+            # Restore original 3D plot size make it how it was with both
+            self.ax.set_position(self.original_3d_position)
+            self.toggle_button.label.set_text("Hide Bending Angle")
+        else:
+            # Hide bending angle graph when button toggles off
+            self.angle_ax.set_visible(False)
+            # Expand the 3D fibre plot when button toggles off
+            self.ax.set_position([0.08, 0.09, 0.84, 0.80])
+            self.toggle_button.label.set_text("Show Bending Angle")
+        # Refresh the GUI
+        self.fig.canvas.draw_idle()
 
     def reset_camera(self) -> None:
         self.ax.view_init(elev=self.view_elev,azim=self.view_azim)
