@@ -67,6 +67,12 @@
 //  - Inputs: Serial data from the UI.
 //  - Updates: Data.mode, Data.control, Data.speed.
 //
+//  detectEdge()
+//  - Takes in button and checks when it has initially been pressed
+//  - Looks for falling edge from HIGH to LOW
+//  - Inputs: BUTTON
+//  - Outputs: bool edge
+//
 //  controlMethod()
 //  - Selects whether the UI or physical controller is used for motor control.
 //  - Processes the SWITCH command to update the active control source.
@@ -103,7 +109,7 @@
 //  - Increases or decreases velocity in increments of SPEED_INCREMENT.
 //  - Limits commanded velocity between 0 and MAX_VELOCITY.
 //  - Inputs: Data.speed, source, UP_SPEED, DOWN_SPEED.
-//  - Updates: CONTROL_VELOCITY, previousUISpeed.
+//  - Updates: CONTROL_VELOCITY, previous_UI_speed.
 //
 //  readControls()
 //  - Determines the target velocities of the motors based on the selected
@@ -190,10 +196,9 @@ using namespace std;
 
 const unsigned long PRINT_INTERVAL = 1000;
 const unsigned long DEBOUNCE_TIME = 50;
+const unsigned long GEAR_RATIO = 30;
 const float MAX_VELOCITY = 0.2f;
 const float SPEED_INCREMENT = 0.01f;
-
-
 
 unsigned long previous_print_time = 0;
 
@@ -203,7 +208,7 @@ float target_velocity1 = 0.0f;
 float target_velocity2 = 0.0f;
 float target_velocity3 = 0.0f;
 
-int previousUISpeed = 0;
+int previous_UI_speed = 0;
 
 float current_angle1 = 0.0f;
 float current_angle2 = 0.0f;
@@ -506,7 +511,7 @@ void checkStart() {
 
 void readSpeed() {
     if (source == ControlSource::UI) {
-        int speedChange = Data.speed - previousUISpeed;
+        int speedChange = Data.speed - previous_UI_speed;
 
         CONTROL_VELOCITY += speedChange * SPEED_INCREMENT;
 
@@ -518,7 +523,7 @@ void readSpeed() {
             CONTROL_VELOCITY = 0.0f;
         }
 
-        previousUISpeed = Data.speed;
+        previous_UI_speed = Data.speed;
     }
     else {
         static unsigned long lastUpTime = 0;
@@ -557,6 +562,10 @@ void readSpeed() {
 }
 
 void readControls() {
+
+    target_velocity1 = 0.0f;
+    target_velocity2 = 0.0f;
+    target_velocity3 = 0.0f;
 
     if (!motorsEnabled) {
         return;
@@ -612,9 +621,7 @@ void readControls() {
     }
 
     if (Data.control == ControlCommand::RELEASE) {
-        target_velocity1 = 0.0f;
-        target_velocity2 = 0.0f;
-        target_velocity3 = 0.0f;
+        return;
     }
 }
 
@@ -727,8 +734,8 @@ void setup() {
 
     // 30-1 cycloidal drive - this corresponds to resricting guidewire rotation to 360 degrees rotation
     // +- 180 degrees from startup
-    max_rotation_limit = startup_rotation + (30*PI);
-    min_rotation_limit = startup_rotation - (30*PI);
+    max_rotation_limit = startup_rotation + (GEAR_RATIO*PI);
+    min_rotation_limit = startup_rotation - (GEAR_RATIO*PI);
 
 }
 
