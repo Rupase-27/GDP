@@ -172,15 +172,15 @@ using namespace std;
 #define IN3_1 PA8
 #define DRIVER1_EN PB10
 
-#define IN1_2 PB2
-#define IN2_2 PC2
-#define IN3_2 PC8
-#define DRIVER2_EN PC5
+#define IN1_3 PB2
+#define IN2_3 PC2
+#define IN3_3 PC8
+#define DRIVER3_EN PC5
 
-#define IN1_3 PC6
-#define IN2_3 PC7
-#define IN3_3 PC9
-#define DRIVER3_EN PB5
+#define IN1_2 PC6
+#define IN2_2 PC7
+#define IN3_2 PC9
+#define DRIVER2_EN PB5
 
 #define BTN_STOP PC4
 #define MODE_SWITCH PB13
@@ -196,13 +196,13 @@ using namespace std;
 
 const unsigned long PRINT_INTERVAL = 1000;
 const unsigned long DEBOUNCE_TIME = 50;
-const unsigned long GEAR_RATIO = 30;
+const unsigned long GEAR_RATIO = 1;
 const float MAX_VELOCITY = 0.2f;
 const float SPEED_INCREMENT = 0.01f;
 
 unsigned long previous_print_time = 0;
 
-float CONTROL_VELOCITY = 0.0f;
+float CONTROL_VELOCITY = 0.2f;
 
 float target_velocity1 = 0.0f;
 float target_velocity2 = 0.0f;
@@ -737,6 +737,11 @@ void setup() {
     max_rotation_limit = startup_rotation + (GEAR_RATIO*PI);
     min_rotation_limit = startup_rotation - (GEAR_RATIO*PI);
 
+    Serial.println(startup_rotation);
+
+    Serial.println(max_rotation_limit);
+    Serial.println(min_rotation_limit);
+
 }
 
 void loop() {
@@ -762,7 +767,7 @@ void loop() {
     motor3.loopFOC();
 
     motor1.move(-target_velocity1);
-    motor2.move(-target_velocity2);
+    motor2.move(target_velocity2);
     motor3.move(target_velocity3);
 
     if (millis() - previous_print_time >= PRINT_INTERVAL) {
