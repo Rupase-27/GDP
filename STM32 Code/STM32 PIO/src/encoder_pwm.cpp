@@ -164,8 +164,8 @@
 using namespace std;
 
 #define ENCODER1_PWM PC10
-#define ENCODER2_PWM PC11
-#define ENCODER3_PWM PC12
+#define ENCODER3_PWM PC11
+#define ENCODER2_PWM PC12
 
 #define IN1_1 PA10
 #define IN2_1 PA9
