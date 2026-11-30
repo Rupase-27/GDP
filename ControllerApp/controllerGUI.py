@@ -296,8 +296,10 @@ class CameraPanel(QGroupBox):
         self.thread.frameReady.connect(lambda img: self.label.setPixmap(QPixmap.fromImage(img)))
         self.thread.cameraError.connect(self.label.setText)
         self.thread.start()
+        
+        QApplication.instance().aboutToQuit.connect(self.stopCamera)
 
-    def stop_camera(self):
+    def stopCamera(self):
         if self.thread:
             self.thread.stop()
 
