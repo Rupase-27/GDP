@@ -196,7 +196,7 @@ using namespace std;
 
 const unsigned long PRINT_INTERVAL = 1000;
 const unsigned long DEBOUNCE_TIME = 50;
-const unsigned long GEAR_RATIO = 1;
+const unsigned long GEAR_RATIO = 30;
 const float MAX_VELOCITY = 0.2f;
 const float SPEED_INCREMENT = 0.01f;
 
@@ -766,8 +766,8 @@ void loop() {
     motor2.loopFOC();
     motor3.loopFOC();
 
-    motor1.move(-target_velocity1);
-    motor2.move(-target_velocity2);
+    motor1.move(target_velocity1);
+    motor2.move(target_velocity2);
     motor3.move(target_velocity3);
 
     if (millis() - previous_print_time >= PRINT_INTERVAL) {
