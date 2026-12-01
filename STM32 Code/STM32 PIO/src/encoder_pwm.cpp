@@ -202,7 +202,7 @@ const float SPEED_INCREMENT = 0.01f;
 
 unsigned long previous_print_time = 0;
 
-float CONTROL_VELOCITY = 0.2f;
+float CONTROL_VELOCITY = 0.0f;
 
 float target_velocity1 = 0.0f;
 float target_velocity2 = 0.0f;
@@ -636,8 +636,8 @@ void currentAngleUpdate() {
 
     // may have to swap depending on +/- direction
 
-    cwFlag = current_angle2 <= min_rotation_limit;
-    acwFlag = current_angle2 >= max_rotation_limit;
+    cwFlag = current_angle2 >= max_rotation_limit;
+    acwFlag = current_angle2 <= min_rotation_limit;
 
     // current_moving_angle kept as un constrained variable in case we want to use it for distance later
 
@@ -767,7 +767,7 @@ void loop() {
     motor3.loopFOC();
 
     motor1.move(-target_velocity1);
-    motor2.move(target_velocity2);
+    motor2.move(-target_velocity2);
     motor3.move(target_velocity3);
 
     if (millis() - previous_print_time >= PRINT_INTERVAL) {
