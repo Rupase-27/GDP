@@ -337,6 +337,7 @@ class MainWindow(QMainWindow):
         self.controls.log_message.connect(self.add_log)
         self.comms.addWidget(self.logs)
         self.comms.addWidget(self.messages)
+        self.lastMessage = None
         
         # By default uses an example file
         if guidewire_fig is not None:
@@ -362,8 +363,11 @@ class MainWindow(QMainWindow):
         self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
         
     def add_message(self, message: str):
+        if message == self.lastMessage:
+            return
         self.message.append(message)
         self.message.verticalScrollBar().setValue(self.message.verticalScrollBar().maximum())
+        self.lastMessage = message
 
 # Now for just running on its own for testing
 # Do not care if it's removed, shouldn't impact anything
