@@ -353,7 +353,8 @@ void readUICommunication() {
                 string speedString = command.substr(pos2 + 1);
 
                 if ((speedString.length() == 1 && speedString[0] >= '0' && speedString[0] <= '9') ||
-                    (speedString.length() == 2 && speedString[0] == '1' && speedString[1] >= '0' && speedString[1] <= '9')) {
+                    (speedString.length() == 2 && speedString[0] == '1' && speedString[1] >= '0' && speedString[1] <= '9') ||
+                    (speedString.length() == 2 && speedString[0] == '2' && speedString[1] == '0')){
 
                     Data.mode = parseMode(modeString);
                     Data.control = parseControl(controlString); 
