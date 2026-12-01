@@ -424,6 +424,7 @@ void readButtonInput() {
             Data.control = ControlCommand::RELEASE;
         } 
 
+        // Detecting changes in mode and control to print messages to the serial monitor
         
         if (Data.mode != previousMode) {
             if (Data.mode == OperatingMode::CATHETER) {
@@ -642,8 +643,6 @@ void currentAngleUpdate() {
     current_angle2 = sensor2.getAngle();
     current_angle3 = sensor3.getAngle();
 
-    // may have to swap depending on +/- direction
-
     cwFlag = current_angle2 >= max_rotation_limit;
     acwFlag = current_angle2 <= min_rotation_limit;
 
@@ -745,7 +744,7 @@ void setup() {
 
     startup_rotation = sensor2.getAngle();
 
-    // 30-1 cycloidal drive - this corresponds to resricting guidewire rotation to 360 degrees rotation
+    // For cycloidal drive - this should correspond to restricting guidewire rotation to 360 degrees rotation
     // +- 180 degrees from startup
     max_rotation_limit = startup_rotation + (ROTATION_RATIO*PI);
     min_rotation_limit = startup_rotation - (ROTATION_RATIO*PI);
