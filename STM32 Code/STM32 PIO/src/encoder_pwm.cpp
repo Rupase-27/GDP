@@ -67,12 +67,6 @@
 //  - Inputs: Serial data from the UI.
 //  - Updates: Data.mode, Data.control, Data.speed.
 //
-//  detectEdge()
-//  - Takes in button and checks when it has initially been pressed
-//  - Looks for falling edge from HIGH to LOW
-//  - Inputs: BUTTON
-//  - Outputs: bool edge
-//
 //  controlMethod()
 //  - Selects whether the UI or physical controller is used for motor control.
 //  - Processes the SWITCH command to update the active control source.
@@ -87,7 +81,6 @@
 //  - Intended to select guidewire or catheter mode using the mode switch.
 //  - Inputs: Physical button and switch states.
 //  - Updates: Data.control.
-//  - Note: The current mode switch code does not update Data.mode.
 //
 //  checkEmergencyStop()
 //  - Checks whether a STOP command has been received.
@@ -164,8 +157,8 @@
 using namespace std;
 
 #define ENCODER1_PWM PC10
-#define ENCODER2_PWM PC11
-#define ENCODER3_PWM PC12
+#define ENCODER3_PWM PC11
+#define ENCODER2_PWM PC12
 
 #define IN1_1 PA10
 #define IN2_1 PA9
@@ -194,15 +187,15 @@ using namespace std;
 #define BTN_CW PB12
 #define BTN_CCW PB11
 
-const unsigned long PRINT_INTERVAL = 1000;
+const unsigned long PRINT_INTERVAL = 2000;
 const unsigned long DEBOUNCE_TIME = 50;
-const unsigned long GEAR_RATIO = 1;
+const unsigned long ROTATION_RATIO = 1;
 const float MAX_VELOCITY = 0.2f;
 const float SPEED_INCREMENT = 0.01f;
 
 unsigned long previous_print_time = 0;
 
-float CONTROL_VELOCITY = 0.2f;
+float CONTROL_VELOCITY = 0.0f;
 
 float target_velocity1 = 0.0f;
 float target_velocity2 = 0.0f;
@@ -353,7 +346,8 @@ void readUICommunication() {
                 string speedString = command.substr(pos2 + 1);
 
                 if ((speedString.length() == 1 && speedString[0] >= '0' && speedString[0] <= '9') ||
-                    (speedString.length() == 2 && speedString[0] == '1' && speedString[1] >= '0' && speedString[1] <= '9')) {
+                    (speedString.length() == 2 && speedString[0] == '1' && speedString[1] >= '0' && speedString[1] <= '9') ||
+                    (speedString.length() == 2 && speedString[0] == '2' && speedString[1] == '0')){
 
                     Data.mode = parseMode(modeString);
                     Data.control = parseControl(controlString); 
@@ -379,31 +373,11 @@ void readUICommunication() {
     }
 }
 
-bool detectEdge(const unsigned long BUTTON) {
-
-    static bool previousState[8] = {HIGH};
-    static const unsigned long buttons[8] = {
-        BTN_START, BTN_FORWARD, BTN_BACK, BTN_CW,
-        BTN_CCW, UP_SPEED, DOWN_SPEED, MODE_SWITCH
-    };
-
-    for (int i = 0; i < 8; i++) {
-        if (BUTTON == buttons[i]) {
-            bool currentState = digitalRead(BUTTON);
-            bool edge = !currentState && previousState[i];
-
-            previousState[i] = currentState;
-            return edge;
-        }
-    }
-
-    return false;
-}
-
 void controlMethod() {
     if (Data.control == ControlCommand::SWITCH) {
         if (UIController){
             source = ControlSource::UI;
+            CONTROL_VELOCITY = 0.0f;
         }
         else {
             source = ControlSource::BUTTON;
@@ -412,23 +386,16 @@ void controlMethod() {
 }
 
 void readButtonInput() {
+    static ControlCommand previousControl = ControlCommand::RELEASE;
+    static OperatingMode previousMode = Data.mode;
 
+    // Button always has priority over other buttons, so check for emergency stop first
     if (!digitalRead(BTN_STOP) == HIGH) {
             Data.control = ControlCommand::STOP;
             return;
         }
 
     if (source == ControlSource::BUTTON) {
-
-        if (!motorsEnabled && !digitalRead(BTN_START) == HIGH) {
-            Data.control = ControlCommand::START;
-            if (detectEdge(BTN_START)) {
-                Serial.println("Enabled motors");
-            }
-            return;
-        }
-
-        // only going to be used when controller inputs read from i.e control method BUTTONS
         if (digitalRead(MODE_SWITCH) == HIGH){
             Data.mode = OperatingMode::CATHETER;
         }   
@@ -436,8 +403,29 @@ void readButtonInput() {
             Data.mode = OperatingMode::GUIDEWIRE;
         }
 
-        static OperatingMode previousMode = Data.mode;
+        if (!motorsEnabled && digitalRead(BTN_START) == LOW) {
+            Data.control = ControlCommand::START;
+            return;
+        }
+        
+        if (!digitalRead(BTN_FORWARD) && digitalRead(BTN_BACK)) {
+            Data.control = ControlCommand::PUSH;
+        }
+        else if (!digitalRead(BTN_BACK) && digitalRead(BTN_FORWARD)) {
+            Data.control = ControlCommand::PULL;
+        }
+        else if (!digitalRead(BTN_CW) && digitalRead(BTN_CCW)) {
+            Data.control = ControlCommand::ROTATE_CW;
+        }
+        else if (!digitalRead(BTN_CCW) && digitalRead(BTN_CW)) {
+            Data.control = ControlCommand::ROTATE_ACW;
+        }
+        else {
+            Data.control = ControlCommand::RELEASE;
+        } 
 
+        // Detecting changes in mode and control to print messages to the serial monitor
+        
         if (Data.mode != previousMode) {
             if (Data.mode == OperatingMode::CATHETER) {
                 Serial.println("Catheter selected");
@@ -449,36 +437,33 @@ void readButtonInput() {
             previousMode = Data.mode;
         }
 
-        if (!digitalRead(BTN_FORWARD) && digitalRead(BTN_BACK)) {
-            Data.control = ControlCommand::PUSH;
-            if (detectEdge(BTN_FORWARD)) {
-                Serial.println("Moving forward");
+
+        if (Data.control != previousControl) {
+            switch (Data.control) {
+                case ControlCommand::PUSH:
+                    Serial.println("Moving forward");
+                    break;
+
+                case ControlCommand::PULL:
+                    Serial.println("Moving backward");
+                    break;
+
+                case ControlCommand::ROTATE_CW:
+                    Serial.println("Moving CW");
+                    break;
+
+                case ControlCommand::ROTATE_ACW:
+                    Serial.println("Moving A-CW");
+                    break;
+
+                default:
+                    break;
             }
+
+            previousControl = Data.control;
         }
-        else if (!digitalRead(BTN_BACK) && digitalRead(BTN_FORWARD)) {
-            Data.control = ControlCommand::PULL;
-            if (detectEdge(BTN_BACK)) {
-                Serial.println("Moving backward");
-            }
-        }
-        else if (!digitalRead(BTN_CW) && digitalRead(BTN_CCW)) {
-            Data.control = ControlCommand::ROTATE_CW;
-            if (detectEdge(BTN_CW)) {
-                Serial.println("Moving CW");
-            }
-        }
-        else if (!digitalRead(BTN_CCW) && digitalRead(BTN_CW)) {
-            Data.control = ControlCommand::ROTATE_ACW;
-            if (detectEdge(BTN_CCW)) {
-                Serial.println("Moving A-CW");
-            }
-        }
-        else {
-            Data.control = ControlCommand::RELEASE;
-        }
-        
+
     }
-    
 }
 
 void checkEmergencyStop() {
@@ -510,7 +495,21 @@ void checkStart() {
 }
 
 void readSpeed() {
-    if (source == ControlSource::UI) {
+    static bool lastUpReading = HIGH;
+    static bool lastDownReading = HIGH;
+
+    static bool stableUpState = HIGH;
+    static bool stableDownState = HIGH;
+
+    static unsigned long upChangeTime = 0;
+    static unsigned long downChangeTime = 0;
+
+    unsigned long currentTime = millis();
+
+    bool upRead = digitalRead(UP_SPEED);
+    bool downRead = digitalRead(DOWN_SPEED);
+
+    if (source == ControlSource::UI ){
         int speedChange = Data.speed - previous_UI_speed;
 
         CONTROL_VELOCITY += speedChange * SPEED_INCREMENT;
@@ -526,37 +525,47 @@ void readSpeed() {
         previous_UI_speed = Data.speed;
     }
     else {
-        static unsigned long lastUpTime = 0;
-        static unsigned long lastDownTime = 0;
-
-        unsigned long currentTime = millis();
-
-        if (detectEdge(UP_SPEED) && currentTime - lastUpTime >= DEBOUNCE_TIME) {
-
-            lastUpTime = currentTime;
-
-            CONTROL_VELOCITY += SPEED_INCREMENT;
-
-            if (CONTROL_VELOCITY > MAX_VELOCITY) {
-                CONTROL_VELOCITY = MAX_VELOCITY;
-            }
-
-            Serial.print("Velocity increased to: ");
-            Serial.println(CONTROL_VELOCITY, 2);
+        if (upRead != lastUpReading) {
+            upChangeTime = currentTime;
+            lastUpReading = upRead;
         }
 
-        if (detectEdge(DOWN_SPEED) && currentTime - lastDownTime >= DEBOUNCE_TIME) {
+        if ((currentTime - upChangeTime) >= DEBOUNCE_TIME) {
+            if (upRead != stableUpState) {
+                stableUpState = upRead;
 
-            lastDownTime = currentTime;
+                if (stableUpState == LOW) {
+                    CONTROL_VELOCITY += SPEED_INCREMENT;
 
-            CONTROL_VELOCITY -= SPEED_INCREMENT;
+                    if (CONTROL_VELOCITY > MAX_VELOCITY) {
+                        CONTROL_VELOCITY = MAX_VELOCITY;
+                    }
 
-            if (CONTROL_VELOCITY < 0.0f) {
-                CONTROL_VELOCITY = 0.0f;
+                    Serial.print("Velocity increased to: ");
+                    Serial.println(CONTROL_VELOCITY, 2);
+                }
             }
+        }
+        if (downRead != lastDownReading) {
+            downChangeTime = currentTime;
+            lastDownReading = downRead;
+        }
 
-            Serial.print("Velocity decreased to: ");
-            Serial.println(CONTROL_VELOCITY, 2);
+        if ((currentTime - downChangeTime) >= DEBOUNCE_TIME) {
+            if (downRead != stableDownState) {
+                stableDownState = downRead;
+
+                if (stableDownState == LOW) {
+                    CONTROL_VELOCITY -= SPEED_INCREMENT;
+
+                    if (CONTROL_VELOCITY < 0.0f) {
+                        CONTROL_VELOCITY = 0.0f;
+                    }
+
+                    Serial.print("Velocity decreased to: ");
+                    Serial.println(CONTROL_VELOCITY, 2);
+                }
+            }
         }
     }
 }
@@ -634,10 +643,8 @@ void currentAngleUpdate() {
     current_angle2 = sensor2.getAngle();
     current_angle3 = sensor3.getAngle();
 
-    // may have to swap depending on +/- direction
-
-    cwFlag = current_angle2 <= min_rotation_limit;
-    acwFlag = current_angle2 >= max_rotation_limit;
+    cwFlag = current_angle2 >= max_rotation_limit;
+    acwFlag = current_angle2 <= min_rotation_limit;
 
     // current_moving_angle kept as un constrained variable in case we want to use it for distance later
 
@@ -660,6 +667,11 @@ void currentAngleUpdate() {
     else {
         degree_moving_angle = fmod(current_moving_angle, 360);
     }
+
+    // Change to distance later, but for now just send back angle to user
+
+    Serial.print("ANGLE ");
+    Serial.println(degree_moving_angle, 2);
 }
 
 void setup() {
@@ -732,10 +744,10 @@ void setup() {
 
     startup_rotation = sensor2.getAngle();
 
-    // 30-1 cycloidal drive - this corresponds to resricting guidewire rotation to 360 degrees rotation
+    // For cycloidal drive - this should correspond to restricting guidewire rotation to 360 degrees rotation
     // +- 180 degrees from startup
-    max_rotation_limit = startup_rotation + (GEAR_RATIO*PI);
-    min_rotation_limit = startup_rotation - (GEAR_RATIO*PI);
+    max_rotation_limit = startup_rotation + (ROTATION_RATIO*PI);
+    min_rotation_limit = startup_rotation - (ROTATION_RATIO*PI);
 
     Serial.println(startup_rotation);
 
@@ -766,14 +778,7 @@ void loop() {
     motor2.loopFOC();
     motor3.loopFOC();
 
-    motor1.move(-target_velocity1);
+    motor1.move(target_velocity1);
     motor2.move(target_velocity2);
     motor3.move(target_velocity3);
-
-    if (millis() - previous_print_time >= PRINT_INTERVAL) {
-        previous_print_time = millis();
-
-        Serial.print("ANGLE ");
-        Serial.println(degree_moving_angle, 2);
-    }
 }
