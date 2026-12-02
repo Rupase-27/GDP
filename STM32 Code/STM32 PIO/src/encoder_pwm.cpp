@@ -667,11 +667,6 @@ void currentAngleUpdate() {
     else {
         degree_moving_angle = fmod(current_moving_angle, 360);
     }
-
-    // Change to distance later, but for now just send back angle to user
-
-    Serial.print("ANGLE ");
-    Serial.println(degree_moving_angle, 2);
 }
 
 void setup() {
@@ -781,4 +776,11 @@ void loop() {
     motor1.move(target_velocity1);
     motor2.move(target_velocity2);
     motor3.move(target_velocity3);
+
+    if (millis() - previous_print_time >= PRINT_INTERVAL) {
+        previous_print_time = millis();
+
+        Serial.print("ANGLE ");
+        Serial.println(degree_moving_angle, 2);
+    }
 }
