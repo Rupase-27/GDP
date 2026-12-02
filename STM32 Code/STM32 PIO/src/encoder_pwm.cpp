@@ -315,8 +315,8 @@ ControlCommand parseControl(const string& value) {
     }
     else if (value == "SWITCH"){
         // switching between control and ui
-        Serial.println("Switched control method");
         UIController = !UIController;
+        Serial.println("Switched control method");
         return ControlCommand::SWITCH;
     }
 
@@ -375,7 +375,7 @@ void readUICommunication() {
 
 void controlMethod() {
     if (Data.control == ControlCommand::SWITCH) {
-        if (UIController){
+        if (!UIController){
             source = ControlSource::UI;
             CONTROL_VELOCITY = 0.0f;
         }
