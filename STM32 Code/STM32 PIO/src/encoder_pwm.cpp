@@ -375,9 +375,8 @@ void readUICommunication() {
 
 void controlMethod() {
     if (Data.control == ControlCommand::SWITCH) {
-        if (!UIController){
+        if (UIController){
             source = ControlSource::UI;
-            CONTROL_VELOCITY = 0.0f;
         }
         else {
             source = ControlSource::BUTTON;
