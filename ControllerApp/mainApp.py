@@ -57,7 +57,6 @@ class MainApp(QObject):
         self.sendOn()
         
     def sendOn(self):
-        print("GUI is on, sending setup command to robot")
         self.connection.move(self.mode, "setup", 0)
         
     # shutdown is not called yet
