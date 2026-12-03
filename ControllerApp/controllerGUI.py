@@ -28,6 +28,7 @@ class ControlPanel(QWidget):
     modeChanged = pyqtSignal(object)
     speedChanged = pyqtSignal(int)
     switchCommand = pyqtSignal()
+    guiOn = pyqtSignal()
     
     controlling = ControlMode.GUIDEWIRE
     log_message = pyqtSignal(str) # Current message being sent to logs
@@ -48,6 +49,7 @@ class ControlPanel(QWidget):
         self.controlling = ControlMode.GUIDEWIRE
         layout.addStretch()
         
+        self.guiOn.emit()
         
     # Button that toggles between guidewire and catheter
     def controlToggle(self):

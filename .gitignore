@@ -3,3 +3,4 @@ __pycache__/
 ControllerApp/guidewireMatPlot.py
 ControllerApp/guidewirePanelSample.py
 shape_realtime_frames.csv
+*.vscode
