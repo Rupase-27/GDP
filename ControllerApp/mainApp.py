@@ -43,7 +43,7 @@ class MainApp(QObject):
         # self.controls.speedChanged.connect(self.speedChange)
         self.controls.startCommand.connect(self.startButton)
         self.controls.switchCommand.connect(self.sendSwitch)
-        self.controls.guiOn.connect(self.sendOn)
+        # self.controls.guiOn.connect(self.sendOn)
         
         # From gamepad to robot
         self.gamepad.drive.connect(self.handleGamepad)
@@ -54,8 +54,10 @@ class MainApp(QObject):
         self.connection.messageReceived.connect(lambda msg:self.ui.add_message(f"Received: {msg}"))
         
         self.mode = self.controls.controlling.value
+        self.sendOn()
         
     def sendOn(self):
+        print("GUI is on, sending setup command to robot")
         self.connection.move(self.mode, "setup", 0)
         
     # shutdown is not called yet
