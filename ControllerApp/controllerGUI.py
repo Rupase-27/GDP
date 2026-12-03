@@ -311,6 +311,8 @@ class CameraPanel(QGroupBox):
 
 # The actual window that shows up when launched
 class MainWindow(QMainWindow):
+    guiOn = pyqtSignal()
+    
     def __init__(self, guidewire_fig=None): # Receives the guidewire visualiser
         super().__init__()
         self.setWindowTitle("Controller")
@@ -371,6 +373,8 @@ class MainWindow(QMainWindow):
     def add_log(self, message: str):
         # stamp = datetime.now().strftime("%H:%M:%S")
         # self.log.append(f"[{stamp}] {message}") # With timestamp if wanted
+        if message.startswith("Connected to device at"):
+            self.guiOn.emit()
         self.log.append(message)
         self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
         
