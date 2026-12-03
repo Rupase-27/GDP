@@ -32,7 +32,7 @@ class ControlPanel(QWidget):
     controlling = ControlMode.GUIDEWIRE
     log_message = pyqtSignal(str) # Current message being sent to logs
 
-    SPEED_PRESETS = {"0.005m/s": 5, "0.010m/s": 10, "0.019m/s": 19}
+    SPEED_PRESETS = {"1.15mm/s": 5, "2.30mm/s": 10, "4.37mm/s": 19}
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -170,7 +170,7 @@ class ControlPanel(QWidget):
 
     def go(self, name):
         print(f"Button pressed: {name}")
-        log_msg = f"Starting movement: {name}, current speed {self.speed/1000:.3f}m/s" # CHANGE TO RADIANS??????
+        log_msg = f"Starting movement: {name}, current speed {self.speed*0.23:.2f}mm/s" # CHANGE TO RADIANS??????
         self.log_message.emit(log_msg)
         
         # Call robot stuff here
@@ -245,9 +245,9 @@ class ControlPanel(QWidget):
     # Sets the speed given value on the slider
     def set_speed(self, speed):
         self.speed = speed
-        self.speed_label.setText(f"Speed: {(speed/1000):.3f}m/s / 0.020m/s")
+        self.speed_label.setText(f"Speed: {(speed*0.23):.2f}mm/s / 4.60mm/s")
         
-        log_msg = f"Speed set to: {self.speed/1000:.3f}m/s"
+        log_msg = f"Speed set to: {self.speed*0.23:.2f}mm/s"
         self.log_message.emit(log_msg) # Etc and stuff yeah
         
         self.speedChanged.emit(self.speed)
