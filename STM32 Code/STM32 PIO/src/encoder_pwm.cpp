@@ -189,8 +189,8 @@ using namespace std;
 
 const unsigned long PRINT_INTERVAL = 2000;
 const unsigned long DEBOUNCE_TIME = 50;
-const unsigned long ROTATION_RATIO = 1;
-const float MAX_VELOCITY = 0.2f;
+const unsigned long ROTATION_RATIO = 10000;
+const float MAX_VELOCITY = 2.0f;
 const float SPEED_INCREMENT = 0.01f;
 
 unsigned long previous_print_time = 0;
@@ -379,9 +379,11 @@ void readUICommunication() {
 
 void controlMethod() {
     if (Data.control == ControlCommand::SWITCH) {
-        target_velocity1 = 0.0f;
-        target_velocity2 = 0.0f;
-        target_velocity3 = 0.0f;
+        driver1.disable();
+        driver2.disable();
+        driver3.disable();
+
+        motorsEnabled = false;
         
         if (UIController){
             source = ControlSource::UI;
@@ -389,9 +391,11 @@ void controlMethod() {
         else {
             source = ControlSource::BUTTON;
         }
+
+        Data.control = ControlCommand::RELEASE;
     }
 
-    Data.control = ControlCommand::RELEASE;
+    
 }
 
 void readButtonInput() {
@@ -500,6 +504,8 @@ void checkStart() {
         driver3.enable();
 
         motorsEnabled = true;
+
+        Serial.println("Motors enabled");
     }
 }
 
@@ -678,8 +684,8 @@ void currentAngleUpdate() {
     current_angle2 = sensor2.getAngle();
     current_angle3 = sensor3.getAngle();
 
-    cwFlag = current_angle2 >= max_rotation_limit;
-    acwFlag = current_angle2 <= min_rotation_limit;
+    cwFlag = current_angle2 <= min_rotation_limit;
+    acwFlag = current_angle2 >= max_rotation_limit;
 
     // current_moving_angle kept as un constrained variable in case we want to use it for distance later
 
