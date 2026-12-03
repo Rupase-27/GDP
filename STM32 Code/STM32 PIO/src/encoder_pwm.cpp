@@ -678,8 +678,8 @@ void currentAngleUpdate() {
     current_angle2 = sensor2.getAngle();
     current_angle3 = sensor3.getAngle();
 
-    cwFlag = current_angle2 >= max_rotation_limit;
-    acwFlag = current_angle2 <= min_rotation_limit;
+    cwFlag = current_angle2 <= min_rotation_limit;
+    acwFlag = current_angle2 >= max_rotation_limit;
 
     // current_moving_angle kept as un constrained variable in case we want to use it for distance later
 
