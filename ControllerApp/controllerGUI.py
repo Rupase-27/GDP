@@ -287,20 +287,27 @@ class CameraPanel(QGroupBox):
         QVBoxLayout(self).addWidget(self.label)
 
         self.thread = None
-        if CameraThread is None: # Including caught errors or no camera
+        self.startCamera()
+        
+        QApplication.instance().aboutToQuit.connect(self.stopCamera)
+
+    def startCamera(self):
+        if CameraThread is None:   # includes caught errors or no camera
             self.label.setText(f"Camera unavailable: {error}")
             return
         self.thread = CameraThread()
-        # Update the thread as the camera feed updates
         self.thread.frameReady.connect(lambda img: self.label.setPixmap(QPixmap.fromImage(img)))
         self.thread.cameraError.connect(self.label.setText)
         self.thread.start()
-        
-        QApplication.instance().aboutToQuit.connect(self.stopCamera)
 
     def stopCamera(self):
         if self.thread:
             self.thread.stop()
+            
+    def resetCamera(self):
+        self.stopCamera()
+        self.label.setText("Restarting camera...")
+        self.startCamera()
 
 # The actual window that shows up when launched
 class MainWindow(QMainWindow):
@@ -339,12 +346,19 @@ class MainWindow(QMainWindow):
         self.lastMessage = None
         
         # By default uses an example file
+        # Adds the visualisers to the UI
         if guidewire_fig is not None:
             self.guidewire_state = LiveShapePanel(guidewire_fig)
         else:
             self.guidewire_state = GuidewirePanel()
         self.camera_panel = CameraPanel()
         self.camera_panel.setMaximumSize(1000,400)
+
+        # Button to reset the camera feed or to refresh it
+        self.camReset = QPushButton("Reset")
+        self.camReset.clicked.connect(self.camera_panel.resetCamera)
+        self.camReset.setMaximumSize(70, 50)
+        self.camera_panel.layout().addWidget(self.camReset)
 
         right.addWidget(self.camera_panel, 2)
         right.addWidget(self.guidewire_state, 3)
@@ -353,7 +367,6 @@ class MainWindow(QMainWindow):
         
         root.addLayout(left, 1)
         root.addLayout(right, 1)
-        
         
     def add_log(self, message: str):
         # stamp = datetime.now().strftime("%H:%M:%S")
