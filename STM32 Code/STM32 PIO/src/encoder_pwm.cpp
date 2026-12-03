@@ -241,7 +241,8 @@ enum class ControlCommand {
     PULL,
     ROTATE_CW,
     ROTATE_ACW,
-    SWITCH
+    SWITCH,
+    SETUP
 };
 
 ControlSource source= ControlSource::BUTTON;
@@ -319,6 +320,9 @@ ControlCommand parseControl(const string& value) {
         Serial.println("Switched control method");
         return ControlCommand::SWITCH;
     }
+    else if (value == "SETUP"){
+        return ControlCommand::SETUP;
+    }
 
     return ControlCommand::RELEASE;
 }
@@ -386,6 +390,8 @@ void controlMethod() {
             source = ControlSource::BUTTON;
         }
     }
+
+    Data.control = ControlCommand::RELEASE;
 }
 
 void readButtonInput() {
@@ -494,6 +500,32 @@ void checkStart() {
         driver3.enable();
 
         motorsEnabled = true;
+    }
+}
+
+void UIstartup() {
+    if (Data.control == ControlCommand::SETUP) {
+
+        driver1.disable();
+        driver2.disable();
+        driver3.disable();
+
+        motorsEnabled = false;
+
+        target_velocity1 = 0.0f;
+        target_velocity2 = 0.0f;
+        target_velocity3 = 0.0f;
+
+        CONTROL_VELOCITY = 0.0f;
+        previous_UI_speed = 0;
+        Data.speed = 0;
+
+        UIController = false;
+        source = ControlSource::BUTTON;
+
+        Data.control = ControlCommand::RELEASE;
+
+        Serial.println("System reset on UI startup");
     }
 }
 
@@ -757,6 +789,8 @@ void setup() {
 void loop() {
     
     readUICommunication();
+
+    UIstartup();
 
     controlMethod();
 
