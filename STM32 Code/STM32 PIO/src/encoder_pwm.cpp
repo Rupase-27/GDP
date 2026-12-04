@@ -190,8 +190,14 @@ using namespace std;
 const unsigned long PRINT_INTERVAL = 2000;
 const unsigned long DEBOUNCE_TIME = 50;
 const unsigned long ROTATION_RATIO = 10000;
-const float MAX_VELOCITY = 2.0f;
+
+// 0.2 approximates to 0.0046m/s 4.6mm/s
+const float MAX_VELOCITY = 0.2f;
 const float SPEED_INCREMENT = 0.01f;
+
+const float ROTATION_SPEED = 1.0f;
+const float MAX_ROTATION_LIMIT = 1000000;
+const float MIN_ROTATION_LIMIT = -1000000;
 
 unsigned long previous_print_time = 0;
 
@@ -206,11 +212,6 @@ int previous_UI_speed = 0;
 float current_angle1 = 0.0f;
 float current_angle2 = 0.0f;
 float current_angle3 = 0.0f;
-
-float startup_rotation = 0.0f;
-
-float min_rotation_limit = 0.0f;
-float max_rotation_limit = 0.0f;
 
 float current_moving_angle = 0.0f;
 float degree_moving_angle = 0.0f;
@@ -684,29 +685,30 @@ void currentAngleUpdate() {
     current_angle2 = sensor2.getAngle();
     current_angle3 = sensor3.getAngle();
 
-    cwFlag = current_angle2 <= min_rotation_limit;
-    acwFlag = current_angle2 >= max_rotation_limit;
+    cwFlag = current_angle2 <= MIN_ROTATION_LIMIT;
+    acwFlag = current_angle2 >= MAX_ROTATION_LIMIT;
 
     // current_moving_angle kept as un constrained variable in case we want to use it for distance later
+    // kept as radians for easier calculations with the motors
 
     if (target_velocity1 != 0) {
-        current_moving_angle = current_angle1 * 180 / PI;
+        current_moving_angle = current_angle1;
     }
     else if (target_velocity2 != 0) {
-        current_moving_angle = current_angle2 * 180 / PI;
+        current_moving_angle = current_angle2;
     }
     else if (target_velocity3 != 0) {
-        current_moving_angle = current_angle3 * 180 / PI;
+        current_moving_angle = current_angle3;
     }
 
     // degree_moving_angle used to send back to user as easier to read
     // fmod() returns remainder 
 
     if (current_moving_angle < 0) {
-        degree_moving_angle = fmod(current_moving_angle, -360);
+        degree_moving_angle = fmod(((current_moving_angle * 180 )/ PI), -360);
     }
     else {
-        degree_moving_angle = fmod(current_moving_angle, 360);
+        degree_moving_angle = fmod(((current_moving_angle * 180 )/ PI), 360);
     }
 }
 
@@ -777,19 +779,6 @@ void setup() {
     driver3.disable();
 
     motorsEnabled = false;
-
-    startup_rotation = sensor2.getAngle();
-
-    // For cycloidal drive - this should correspond to restricting guidewire rotation to 360 degrees rotation
-    // +- 180 degrees from startup
-    max_rotation_limit = startup_rotation + (ROTATION_RATIO*PI);
-    min_rotation_limit = startup_rotation - (ROTATION_RATIO*PI);
-
-    Serial.println(startup_rotation);
-
-    Serial.println(max_rotation_limit);
-    Serial.println(min_rotation_limit);
-
 }
 
 void loop() {
@@ -824,6 +813,6 @@ void loop() {
         previous_print_time = millis();
 
         Serial.print("ANGLE ");
-        Serial.println(degree_moving_angle, 2);
+        Serial.println(current_moving_angle, 2);
     }
 }
