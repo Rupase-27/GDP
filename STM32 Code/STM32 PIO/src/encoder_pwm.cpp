@@ -193,9 +193,9 @@ const unsigned long ROTATION_RATIO = 10000;
 
 // 0.2 approximates to 0.0046m/s 4.6mm/s
 const float MAX_VELOCITY = 0.2f;
-const float SPEED_INCREMENT = 0.01f;
+const float SPEED_INCREMENT = 0.02f;
 
-const float ROTATION_SPEED = 1.0f;
+const float ROTATION_VELOCITY = 1.0f;
 const float MAX_ROTATION_LIMIT = 1000000;
 const float MIN_ROTATION_LIMIT = -1000000;
 
@@ -638,7 +638,7 @@ void readControls() {
                     target_velocity2 = 0.0f;
                 }
                 else {
-                    target_velocity2 = CONTROL_VELOCITY;
+                    target_velocity2 = ROTATION_VELOCITY;
                 }
                 break;
 
@@ -648,7 +648,7 @@ void readControls() {
                     target_velocity2 = 0.0f;
                 }
                 else {
-                    target_velocity2 = -CONTROL_VELOCITY;
+                    target_velocity2 = -ROTATION_VELOCITY;
                 }
                 break;
 
