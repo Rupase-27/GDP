@@ -196,12 +196,16 @@ const float MAX_VELOCITY = 0.2f;
 const float SPEED_INCREMENT = 0.02f;
 
 const float ROTATION_VELOCITY = 1.0f;
-const float MAX_ROTATION_LIMIT = 1000000;
-const float MIN_ROTATION_LIMIT = -1000000;
+
+// Calculated from experimental tests
+const float MAX_ROTATION_LIMIT = 60.0f;
+const float MIN_ROTATION_LIMIT = -3.6f;
 
 unsigned long previous_print_time = 0;
 
 float CONTROL_VELOCITY = 0.0f;
+
+float distance_moved = 0.0f;
 
 float target_velocity1 = 0.0f;
 float target_velocity2 = 0.0f;
@@ -704,12 +708,9 @@ void currentAngleUpdate() {
     // degree_moving_angle used to send back to user as easier to read
     // fmod() returns remainder 
 
-    if (current_moving_angle < 0) {
-        degree_moving_angle = fmod(((current_moving_angle * 180 )/ PI), -360);
-    }
-    else {
-        degree_moving_angle = fmod(((current_moving_angle * 180 )/ PI), 360);
-    }
+    // 360 degrees or 2*PI radians is a full rotation = 14cm
+
+    distance_moved = (current_moving_angle / (2.0f * M_PI)) * 140.0f;
 }
 
 void setup() {
@@ -812,7 +813,7 @@ void loop() {
     if (millis() - previous_print_time >= PRINT_INTERVAL) {
         previous_print_time = millis();
 
-        Serial.print("ANGLE ");
-        Serial.println(current_moving_angle, 2);
+        Serial.print("DISTANCE (mm): ");
+        Serial.println(distance_moved, 2);
     }
 }
